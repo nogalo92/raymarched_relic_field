@@ -9,8 +9,6 @@ uniform float uGlowStrength;
 uniform float uSurfaceDisplacement;
 uniform float uFogDensity;
 
-uniform int uSceneMode;
-
 varying vec3 vWorldPosition;
 
 const int MAX_STEPS = 160;
@@ -25,7 +23,6 @@ const float TAU = 6.28318530718;
 
 const float MATERIAL_RELIC = 1.0;
 const float MATERIAL_REPEATED_RELIC = 2.0;
-const float MATERIAL_FRACTAL = 3.0;
 
 /* -------------------------------------------------------------------------- */
 /*                                  Utilities                                 */
@@ -58,22 +55,6 @@ float hash31(vec3 p) {
         43758.5453123);
 }
 
-vec3 proceduralPalette(float value) {
-    return 0.5 +
-        0.5 *
-        cos(TAU *
-        (vec3(value) +
-        vec3(0.0, 0.33, 0.67)));
-}
-
-/**
- * Scene data:
- *
- * x = signed distance
- * y = material ID
- * z = cavity/glow mask
- * w = procedural variation
- */
 vec4 createSceneData(
     float distance,
     float materialId,
@@ -83,12 +64,6 @@ vec4 createSceneData(
     return vec4(distance, materialId, cavityMask, variation);
 }
 
-/**
- * Standard union between two scene records.
- *
- * The record with the smaller distance controls
- * both the geometry and material information.
- */
 vec4 unionSceneData(
     vec4 sceneA,
     vec4 sceneB
@@ -159,12 +134,6 @@ float smoothUnion(
         (1.0 - h);
 }
 
-/**
- * Returns:
- *
- * x = carved distance
- * y = cutter/cavity mask
- */
 vec2 smoothSubtractionData(
     float baseDistance,
     float cutterDistance,
@@ -184,10 +153,6 @@ vec2 smoothSubtractionData(
     return vec2(distance, cavityMask);
 }
 
-/**
- * Removes a spherical area around the origin from
- * an environment, creating an empty central chamber.
- */
 vec4 carveCentralChamber(
     vec4 environmentData,
     vec3 worldPosition,
@@ -295,9 +260,7 @@ vec4 mapRepeatedRelics(vec3 p) {
     const float relicScale = 0.72;
 
     vec3 cellId = getCellId(p, cellSize);
-
     vec3 localPosition = repeat3D(p, cellSize);
-
     float cellVariation = hash31(cellId);
 
     localPosition.xz = rotate2D(cellVariation *
@@ -305,123 +268,21 @@ vec4 mapRepeatedRelics(vec3 p) {
         uTime * 0.04) *
         localPosition.xz;
 
-    /*
-     * To scale an SDF shape:
-     *
-     * evaluate at p / scale
-     * multiply returned distance by scale
-     */
     vec4 relicData = mapRelicData(localPosition /
         relicScale);
 
     relicData.x *= relicScale;
-
     relicData.y = MATERIAL_REPEATED_RELIC;
-
     relicData.w = cellVariation;
 
     return carveCentralChamber(relicData, p, 3.8);
 }
 
-/* -------------------------------------------------------------------------- */
-/*                         Recursive folded structure                         */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Returns:
- *
- * x = distance
- * y = orbit-trap-like value
- */
-vec2 sdFractalStructureData(
-    vec3 p,
-    float time
-) {
-    /*
-     * A slightly denser repetition and thicker primitive
-     * make the folded structure easier for sphere tracing
-     * to hit reliably.
-     */
-    vec3 q = repeat3D(p, 4.5);
-
-    float minimumDistance = 1000.0;
-    float minimumTrap = 1000.0;
-    float accumulatedScale = 1.0;
-
-    for(int i = 0; i < 5; i++) {
-        q = abs(q);
-
-        q.xy = rotate2D(0.65 +
-            time * 0.025) *
-            q.xy;
-
-        q.xz = rotate2D(0.45 +
-            float(i) * 0.08) *
-            q.xz;
-
-        q -= vec3(0.65, 0.55, 0.6);
-
-        /*
-         * Divide by the accumulated scale so the trap
-         * remains comparable across recursive levels.
-         */
-        minimumTrap = min(minimumTrap, length(q) / accumulatedScale);
-
-        float shapeDistance = sdRoundBox(q, vec3(0.25), 0.065) / accumulatedScale;
-
-        minimumDistance = min(minimumDistance, shapeDistance);
-
-        q *= 1.65;
-        accumulatedScale *= 1.65;
-    }
-
-    return vec2(minimumDistance, minimumTrap);
-}
-
-vec4 mapFractalEnvironment(vec3 p) {
-    vec2 fractalData = sdFractalStructureData(p, uTime);
-
-    /*
-     * The previous exponential mapping often reduced
-     * variation almost to zero, which made this mode black.
-     * This reciprocal falloff preserves a useful range.
-     */
-    float variation = 1.0 /
-        (1.0 + fractalData.y * 1.5);
-
-    variation = smoothstep(0.05, 0.8, variation);
-
-    vec4 data = createSceneData(fractalData.x, MATERIAL_FRACTAL, 0.0, variation);
-
-    return carveCentralChamber(data, p, 3.8);
-}
-
-/* -------------------------------------------------------------------------- */
-/*                              Scene selection                               */
-/* -------------------------------------------------------------------------- */
-
-vec4 mapEnvironmentData(vec3 p) {
-    if(uSceneMode == 1) {
-        return mapRepeatedRelics(p);
-    }
-
-    if(uSceneMode == 2) {
-        return mapFractalEnvironment(p);
-    }
-
-    return createSceneData(MAX_DISTANCE, 0.0, 0.0, 0.0);
-}
-
 vec4 mapSceneData(vec3 p) {
-    vec4 centralRelic = mapRelicData(p);
-
-    if(uSceneMode == 0) {
-        return centralRelic;
-    }
-
-    vec4 environment = mapEnvironmentData(p);
-
-    return unionSceneData(centralRelic, environment);
+    vec4 sceneData = mapRelicData(p);
+    vec4 environmentData = mapRepeatedRelics(p);
+    sceneData = unionSceneData(sceneData, environmentData);
+    return sceneData;
 }
 
 float mapScene(vec3 p) {
@@ -479,19 +340,8 @@ float raymarch(
             return travelledDistance;
         }
 
-        /*
-         * Folded mode uses an approximate distance field
-         * with thinner recursive details, so it needs a
-         * more conservative step.
-         */
-        float stepSafety = STEP_SAFETY;
-
-        if(uSceneMode == 2) {
-            stepSafety = 0.2;
-        }
-
         float stepDistance = max(absoluteDistance *
-            stepSafety, MINIMUM_STEP);
+            STEP_SAFETY, MINIMUM_STEP);
 
         travelledDistance += stepDistance;
 
@@ -510,10 +360,8 @@ float raymarch(
 
 void main(void) {
     vec3 rayOrigin = uCameraPosition;
-
     vec3 rayDirection = normalize(vWorldPosition -
         rayOrigin);
-
     float maximumRayDistance = min(length(vWorldPosition -
         rayOrigin), MAX_DISTANCE);
 
@@ -528,50 +376,34 @@ void main(void) {
         hitDistance;
 
     vec4 hitData = mapSceneData(hitPosition);
-
     float materialId = hitData.y;
-
     float cavityMask = hitData.z;
-
     float variation = hitData.w;
 
     vec3 normal = calculateNormal(hitPosition);
-
     vec3 lightDirection = normalize(vec3(-0.5, 0.8, -0.6));
-
     vec3 viewDirection = normalize(rayOrigin -
         hitPosition);
-
     vec3 halfDirection = normalize(lightDirection +
         viewDirection);
 
     float ambientIntensity = 0.08;
-
     float diffuseIntensity = 0.9;
-
     float diffuseFactor = max(dot(normal, lightDirection), 0.0);
 
     float specularPower = 64.0;
-
     float specularIntensity = 0.8;
-
     float specularFactor = pow(max(dot(normal, halfDirection), 0.0), specularPower);
 
     float fresnelPower = 3.0;
-
     float fresnelIntensity = 0.7;
-
     float fresnelFactor = pow(1.0 -
         max(dot(normal, viewDirection), 0.0), fresnelPower);
 
     vec3 baseColor = vec3(0.21, 0.2, 0.19);
-
     vec3 rimColor = vec3(0.0, 0.75, 1.0);
-
     vec3 specularColor = vec3(0.5, 0.9, 1.0);
-
     vec3 emissionColor = vec3(0.0);
-
     float emissionStrength = 0.0;
 
     /*
@@ -580,13 +412,9 @@ void main(void) {
     if(materialId <
         1.5) {
         vec3 exteriorColor = vec3(0.21, 0.2, 0.19);
-
         vec3 cavityBaseColor = vec3(0.22, 0.2, 0.2);
-
         baseColor = mix(exteriorColor, cavityBaseColor, cavityMask);
-
         rimColor = vec3(0.0, 0.75, 1.0);
-
         emissionColor = vec3(0.0, 1.0, 0.08);
     }
     /*
@@ -595,39 +423,11 @@ void main(void) {
     else if(materialId <
         2.5) {
         vec3 exteriorColor = mix(vec3(0.025, 0.01, 0.08), vec3(0.18, 0.025, 0.28), variation);
-
         vec3 cavityColor = vec3(0.55, 0.03, 0.8);
-
         baseColor = mix(exteriorColor, cavityColor, cavityMask);
-
         rimColor = vec3(0.75, 0.1, 1.0);
-
         specularColor = vec3(1.0, 0.45, 1.0);
-
         emissionColor = vec3(0.75, 0.05, 1.0);
-    }
-    /*
-     * Recursive folded structure.
-     */
-    else {
-        vec3 paletteColor = proceduralPalette(variation * 0.7 +
-            uTime * 0.012 +
-            0.08);
-
-        /*
-         * Keep a visible minimum base and emission so low
-         * orbit values never collapse the result to black.
-         */
-        baseColor = mix(vec3(0.06, 0.012, 0.09), paletteColor * 0.55, 0.35 + variation * 0.5);
-
-        rimColor = vec3(1.0, 0.18, 0.04);
-
-        specularColor = vec3(1.0, 0.65, 0.25);
-
-        emissionColor = paletteColor;
-
-        emissionStrength = 0.08 +
-            variation * 0.5;
     }
 
     vec3 color = baseColor *
@@ -643,9 +443,6 @@ void main(void) {
         fresnelFactor *
         fresnelIntensity;
 
-    /*
-     * Relic cavity energy.
-     */
     if(materialId <
         2.5) {
         float energyBands = sin(hitPosition.y *
@@ -675,40 +472,19 @@ void main(void) {
             uGlowStrength;
     }
 
-    /*
-     * Environment emission.
-     */
     color += emissionColor *
         emissionStrength *
         uGlowStrength;
 
-    /*
-     * Distance fog is only needed for the
-     * infinite-space modes.
-     */
-    if(uSceneMode > 0) {
-        /*
-         * Folded geometry is more sparse and often farther
-         * from the camera, so use slightly weaker fog.
-         */
-        float modeFogMultiplier = 1.0;
+    float fogFactor = 1.0 -
+        exp(-hitDistance *
+        hitDistance *
+        uFogDensity);
 
-        if(uSceneMode == 2) {
-            modeFogMultiplier = 0.55;
-        }
+    fogFactor = clamp(fogFactor, 0.0, 1.0);
+    vec3 fogColor = vec3(0.002, 0.004, 0.014);
 
-        float fogFactor = 1.0 -
-            exp(-hitDistance *
-            hitDistance *
-            uFogDensity *
-            modeFogMultiplier);
-
-        fogFactor = clamp(fogFactor, 0.0, 1.0);
-
-        vec3 fogColor = vec3(0.002, 0.004, 0.014);
-
-        color = mix(color, fogColor, fogFactor);
-    }
+    color = mix(color, fogColor, fogFactor);
 
     gl_FragColor = vec4(color, 1.0);
 }

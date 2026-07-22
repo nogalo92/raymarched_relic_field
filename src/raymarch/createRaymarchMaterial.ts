@@ -3,23 +3,7 @@ import { ShaderMaterial, type Scene } from "@babylonjs/core";
 import vertexShader from "./shaders/raymarch.vertex.glsl?raw";
 import fragmentShader from "./shaders/raymarch.fragment.glsl?raw";
 
-export const RaymarchSceneMode = {
-  Relic: 0,
-  RepeatedRelics: 1,
-  FoldedFractal: 2,
-} as const;
-
-export type RaymarchSceneMode =
-  (typeof RaymarchSceneMode)[keyof typeof RaymarchSceneMode];
-
-export const RaymarchSceneModeLabel: Record<RaymarchSceneMode, string> = {
-  [RaymarchSceneMode.Relic]: "Relic",
-  [RaymarchSceneMode.RepeatedRelics]: "Repeated Relics",
-  [RaymarchSceneMode.FoldedFractal]: "Folded Fractal",
-};
-
 export type RaymarchSettings = {
-  sceneMode: RaymarchSceneMode;
   morph: number;
   twist: number;
   glowStrength: number;
@@ -28,7 +12,6 @@ export type RaymarchSettings = {
 };
 
 export const raymarchSettings: RaymarchSettings = {
-  sceneMode: RaymarchSceneMode.Relic,
   morph: 0,
   twist: 0,
   glowStrength: 1,
@@ -57,7 +40,6 @@ export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {
         "uGlowStrength",
         "uSurfaceDisplacement",
         "uFogDensity",
-        "uSceneMode",
       ],
     },
   );
@@ -87,7 +69,6 @@ export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {
       raymarchSettings.surfaceDisplacement,
     );
     material.setFloat("uFogDensity", raymarchSettings.fogDensity);
-    material.setInt("uSceneMode", raymarchSettings.sceneMode);
   });
 
   return material;

@@ -8,12 +8,7 @@ import {
   type Engine,
 } from "@babylonjs/core";
 
-import {
-  createRaymarchMaterial,
-  RaymarchSceneMode,
-  RaymarchSceneModeLabel,
-  raymarchSettings,
-} from "../raymarch/createRaymarchMaterial";
+import { createRaymarchMaterial } from "../raymarch/createRaymarchMaterial";
 
 export const createScene = (
   engine: Engine,
@@ -60,25 +55,6 @@ export const createScene = (
 
   raymarchBounds.material = createRaymarchMaterial(scene);
   raymarchBounds.isPickable = false;
-
-  const handleModeKey = (event: KeyboardEvent): void => {
-    const mode = Number(event.key);
-
-    if (
-      Number.isInteger(mode) &&
-      mode >= RaymarchSceneMode.Relic &&
-      mode <= RaymarchSceneMode.FoldedFractal
-    ) {
-      raymarchSettings.sceneMode = mode as RaymarchSceneMode;
-
-      console.log(
-        "Raymarch mode:",
-        RaymarchSceneModeLabel[raymarchSettings.sceneMode],
-      );
-    }
-  };
-
-  window.addEventListener("keydown", handleModeKey);
 
   return scene;
 };
