@@ -18,11 +18,9 @@ const float SURFACE_EPSILON = 0.001;
 const float MINIMUM_STEP = 0.0005;
 const float STEP_SAFETY = 0.45;
 
-const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
 
 const float MATERIAL_RELIC = 1.0;
-const float MATERIAL_REPEATED_RELIC = 2.0;
 
 /* -------------------------------------------------------------------------- */
 /*                                  Utilities                                 */
@@ -35,24 +33,12 @@ mat2 rotate2D(float angle) {
     return mat2(cosine, -sine, sine, cosine);
 }
 
-vec3 repeat3D(
-    vec3 p,
-    float cellSize
-) {
-    return mod(p + cellSize * 0.5, cellSize) - cellSize * 0.5;
-}
-
-vec3 getCellId(
-    vec3 p,
-    float cellSize
-) {
-    return floor((p + cellSize * 0.5) /
-        cellSize);
+float positiveModulo(float value, float divisor) {
+    return mod(mod(value, divisor) + divisor, divisor);
 }
 
 float hash31(vec3 p) {
-    return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) *
-        43758.5453123);
+    return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453123);
 }
 
 vec4 createSceneData(
@@ -105,13 +91,11 @@ float sdTorus(
     vec2 dimensions
 ) {
     float majorRadius = dimensions.x;
-
     float minorRadius = dimensions.y;
 
     vec2 q = vec2(length(p.xz) - majorRadius, p.y);
 
-    return length(q) -
-        minorRadius;
+    return length(q) - minorRadius;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -141,8 +125,7 @@ vec2 smoothSubtractionData(
 ) {
     float cavityMask = clamp(0.5 -
         0.5 *
-        (cutterDistance +
-        baseDistance) /
+        (cutterDistance + baseDistance) /
         smoothness, 0.0, 1.0);
 
     float distance = mix(baseDistance, -cutterDistance, cavityMask) +
@@ -160,10 +143,8 @@ vec4 carveCentralChamber(
 ) {
     float chamberBoundary = -sdSphere(worldPosition, chamberRadius);
 
-    if(chamberBoundary >
-        environmentData.x) {
+    if(chamberBoundary > environmentData.x) {
         environmentData.x = chamberBoundary;
-
         environmentData.z = 0.0;
     }
 
@@ -212,14 +193,19 @@ float getSurfacePatternXYZWave(
 /*                              Original relic                                */
 /* -------------------------------------------------------------------------- */
 
-vec4 mapRelicData(vec3 p) {
-    vec3 q = twistY(p, uTwist);
+vec4 mapParametricRelicData(
+    vec3 p,
+    float morph,
+    float twist,
+    float time
+) {
+    vec3 q = twistY(p, twist);
 
     float sphereDistance = sdSphere(q, 0.75);
 
     float boxDistance = sdRoundBox(q, vec3(0.7), 0.18);
 
-    float bodyDistance = mix(sphereDistance, boxDistance, uMorph);
+    float bodyDistance = mix(sphereDistance, boxDistance, morph);
 
     vec3 torusPosition = q -
         vec3(0.0, 0.12, 0.0);
@@ -231,14 +217,11 @@ vec4 mapRelicData(vec3 p) {
 
     float relicDistance = smoothUnion(bodyDistance, torusDistance, 0.18);
 
-    vec3 cavityPosition = p -
-        vec3(0.0, 0.0, 0.0);
-
-    float cavityDistance = sdSphere(cavityPosition, 0.7);
+    float cavityDistance = sdSphere(p, 0.7);
 
     vec2 carvedRelic = smoothSubtractionData(relicDistance, cavityDistance, 0.08);
 
-    float surfacePattern = getSurfacePatternXYZWave(q, uTime);
+    float surfacePattern = getSurfacePatternXYZWave(q, time);
 
     float finalDistance = carvedRelic.x +
         surfacePattern *
@@ -251,38 +234,179 @@ vec4 mapRelicData(vec3 p) {
     return createSceneData(finalDistance, MATERIAL_RELIC, carvedRelic.y, variation);
 }
 
+vec4 mapRelicData(vec3 p) {
+    return mapParametricRelicData(p, uMorph, uTwist, uTime);
+}
+
 /* -------------------------------------------------------------------------- */
-/*                            Repeated relic space                            */
+/*                     Radially repeated helical relics                       */
 /* -------------------------------------------------------------------------- */
 
 vec4 mapRepeatedRelics(vec3 p) {
-    const float cellSize = 3.2;
-    const float relicScale = 0.72;
+    /*
+     * Main artistic controls.
+     */
+    const float sectorCount = 11.0;
+    const float verticalSpacing = 2.35;
+    const float baseRingRadius = 5.1;
+    const float chamberRadius = 3.8;
 
-    vec3 cellId = getCellId(p, cellSize);
-    vec3 localPosition = repeat3D(p, cellSize);
+    /*
+     * Find the nearest repeated row on Y.
+     */
+    float rowId = floor((p.y + verticalSpacing * 0.5) /
+        verticalSpacing);
+
+    float localY = mod(p.y + verticalSpacing * 0.5, verticalSpacing) -
+        verticalSpacing * 0.5;
+
+    /*
+     * Convert XZ into polar coordinates.
+     */
+    float radialDistance = length(p.xz);
+    float worldAngle = atan(p.z, p.x);
+    float sectorAngle = TAU / sectorCount;
+
+    /*
+     * Rotate each row relative to the previous row,
+     * producing a rising helical arrangement.
+     */
+    float rowAngularOffset = rowId *
+        sectorAngle *
+        0.38;
+
+    float shiftedAngle = worldAngle -
+        rowAngularOffset;
+
+    float sectorId = floor((shiftedAngle + sectorAngle * 0.5) /
+        sectorAngle);
+
+    float localAngle = mod(shiftedAngle + sectorAngle * 0.5, sectorAngle) -
+        sectorAngle * 0.5;
+
+    vec3 cellId = vec3(sectorId, rowId, 0.0);
+
     float cellVariation = hash31(cellId);
 
-    localPosition.xz = rotate2D(cellVariation *
-        TAU +
-        uTime * 0.04) *
-        localPosition.xz;
+    /*
+     * One deliberate missing sector per row.
+     * The missing index advances by two sectors per row,
+     * creating a visible spiral gap through the structure.
+     */
+    float spiralGapIndex = positiveModulo(sectorId + rowId * 2.0, sectorCount);
 
-    vec4 relicData = mapRelicData(localPosition /
-        relicScale);
+    bool isSpiralGap = spiralGapIndex < 0.5;
+
+    /*
+     * A small deterministic secondary omission breaks
+     * the remaining regularity without looking noisy.
+     */
+    float secondaryMissingHash = hash31(cellId +
+        vec3(17.3, 41.7, 9.2));
+
+    bool isSecondaryGap = secondaryMissingHash < 0.08;
+
+    bool isMissing = isSpiralGap ||
+        isSecondaryGap;
+
+    /*
+     * If the cell is missing, return a conservative
+     * distance to its closest angular or vertical border.
+     * Returning MAX_DISTANCE here could skip neighboring cells.
+     */
+    if(isMissing) {
+        float verticalBoundaryDistance = max(verticalSpacing * 0.5 - abs(localY), MINIMUM_STEP);
+
+        float angularBoundaryDistance = max(radialDistance *
+            (sectorAngle * 0.5 -
+            abs(localAngle)), MINIMUM_STEP);
+
+        float cellBoundaryDistance = min(verticalBoundaryDistance, angularBoundaryDistance);
+
+        vec4 missingCellData = createSceneData(cellBoundaryDistance, MATERIAL_RELIC, 0.0, cellVariation);
+
+        return carveCentralChamber(missingCellData, p, chamberRadius);
+    }
+
+    /*
+     * Give each repeated relic an offset phase.
+     */
+    float cellPhase = uTime * 0.65 +
+        sectorId * 0.72 +
+        rowId * 1.13;
+
+    /*
+     * The ring subtly breathes inward and outward.
+     */
+    float radialWave = sin(cellPhase * 0.65) *
+        0.28;
+
+    float ringRadius = baseRingRadius +
+        radialWave;
+
+    /*
+     * Fold every angular sector into one canonical sector.
+     * The representative relic sits on the positive X axis.
+     */
+    vec3 localPosition = vec3(cos(localAngle) *
+        radialDistance -
+        ringRadius, localY, sin(localAngle) *
+        radialDistance);
+
+    /*
+     * Individual tilt prevents the rings from reading
+     * like perfectly duplicated stamps.
+     */
+    float tilt = (cellVariation - 0.5) *
+        0.45 +
+        sin(cellPhase) *
+        0.1;
+
+    localPosition.xy = rotate2D(tilt) *
+        localPosition.xy;
+
+    /*
+     * Each relic gently changes size at a different phase.
+     */
+    float pulse = sin(cellPhase) *
+        0.5 +
+        0.5;
+
+    float relicScale = mix(0.52, 0.74, pulse);
+
+    float localMorph = clamp(uMorph * 0.7 +
+        pulse * 0.3, 0.0, 1.0);
+
+    float localTwist = uTwist *
+        mix(0.6, 1.15, cellVariation);
+
+    float localTime = uTime +
+        cellVariation *
+        TAU;
+
+    vec4 relicData = mapParametricRelicData(localPosition / relicScale, localMorph, localTwist, localTime);
 
     relicData.x *= relicScale;
-    relicData.y = MATERIAL_REPEATED_RELIC;
+
+    /*
+     * Repeated and central relics intentionally share
+     * the same material. Variation only offsets animation.
+     */
+    relicData.y = MATERIAL_RELIC;
     relicData.w = cellVariation;
 
-    return carveCentralChamber(relicData, p, 3.8);
+    return carveCentralChamber(relicData, p, chamberRadius);
 }
 
+/* -------------------------------------------------------------------------- */
+/*                              Scene mapping                                 */
+/* -------------------------------------------------------------------------- */
+
 vec4 mapSceneData(vec3 p) {
-    vec4 sceneData = mapRelicData(p);
-    vec4 environmentData = mapRepeatedRelics(p);
-    sceneData = unionSceneData(sceneData, environmentData);
-    return sceneData;
+    vec4 centralRelic = mapRelicData(p);
+    vec4 repeatedRelics = mapRepeatedRelics(p);
+
+    return unionSceneData(centralRelic, repeatedRelics);
 }
 
 float mapScene(vec3 p) {
@@ -296,20 +420,14 @@ float mapScene(vec3 p) {
 vec3 calculateNormal(vec3 p) {
     const float offset = 0.0015;
 
-    float distanceX = mapScene(p +
-        vec3(offset, 0.0, 0.0)) -
-        mapScene(p -
-        vec3(offset, 0.0, 0.0));
+    float distanceX = mapScene(p + vec3(offset, 0.0, 0.0)) -
+        mapScene(p - vec3(offset, 0.0, 0.0));
 
-    float distanceY = mapScene(p +
-        vec3(0.0, offset, 0.0)) -
-        mapScene(p -
-        vec3(0.0, offset, 0.0));
+    float distanceY = mapScene(p + vec3(0.0, offset, 0.0)) -
+        mapScene(p - vec3(0.0, offset, 0.0));
 
-    float distanceZ = mapScene(p +
-        vec3(0.0, 0.0, offset)) -
-        mapScene(p -
-        vec3(0.0, 0.0, offset));
+    float distanceZ = mapScene(p + vec3(0.0, 0.0, offset)) -
+        mapScene(p - vec3(0.0, 0.0, offset));
 
     return normalize(vec3(distanceX, distanceY, distanceZ));
 }
@@ -335,18 +453,15 @@ float raymarch(
 
         float absoluteDistance = abs(distanceToScene);
 
-        if(absoluteDistance <
-            SURFACE_EPSILON) {
+        if(absoluteDistance < SURFACE_EPSILON) {
             return travelledDistance;
         }
 
-        float stepDistance = max(absoluteDistance *
-            STEP_SAFETY, MINIMUM_STEP);
+        float stepDistance = max(absoluteDistance * STEP_SAFETY, MINIMUM_STEP);
 
         travelledDistance += stepDistance;
 
-        if(travelledDistance >
-            maximumDistance) {
+        if(travelledDistance > maximumDistance) {
             break;
         }
     }
@@ -360,8 +475,10 @@ float raymarch(
 
 void main(void) {
     vec3 rayOrigin = uCameraPosition;
+
     vec3 rayDirection = normalize(vWorldPosition -
         rayOrigin);
+
     float maximumRayDistance = min(length(vWorldPosition -
         rayOrigin), MAX_DISTANCE);
 
@@ -376,7 +493,6 @@ void main(void) {
         hitDistance;
 
     vec4 hitData = mapSceneData(hitPosition);
-    float materialId = hitData.y;
     float cavityMask = hitData.z;
     float variation = hitData.w;
 
@@ -397,38 +513,16 @@ void main(void) {
 
     float fresnelPower = 3.0;
     float fresnelIntensity = 0.7;
+
     float fresnelFactor = pow(1.0 -
         max(dot(normal, viewDirection), 0.0), fresnelPower);
 
-    vec3 baseColor = vec3(0.21, 0.2, 0.19);
+    vec3 exteriorColor = vec3(0.21, 0.2, 0.19);
+    vec3 cavityBaseColor = vec3(0.22, 0.2, 0.2);
+    vec3 baseColor = mix(exteriorColor, cavityBaseColor, cavityMask);
     vec3 rimColor = vec3(0.0, 0.75, 1.0);
     vec3 specularColor = vec3(0.5, 0.9, 1.0);
-    vec3 emissionColor = vec3(0.0);
-    float emissionStrength = 0.0;
-
-    /*
-     * Central relic.
-     */
-    if(materialId <
-        1.5) {
-        vec3 exteriorColor = vec3(0.21, 0.2, 0.19);
-        vec3 cavityBaseColor = vec3(0.22, 0.2, 0.2);
-        baseColor = mix(exteriorColor, cavityBaseColor, cavityMask);
-        rimColor = vec3(0.0, 0.75, 1.0);
-        emissionColor = vec3(0.0, 1.0, 0.08);
-    }
-    /*
-     * Repeated versions of the relic.
-     */
-    else if(materialId <
-        2.5) {
-        vec3 exteriorColor = mix(vec3(0.025, 0.01, 0.08), vec3(0.18, 0.025, 0.28), variation);
-        vec3 cavityColor = vec3(0.55, 0.03, 0.8);
-        baseColor = mix(exteriorColor, cavityColor, cavityMask);
-        rimColor = vec3(0.75, 0.1, 1.0);
-        specularColor = vec3(1.0, 0.45, 1.0);
-        emissionColor = vec3(0.75, 0.05, 1.0);
-    }
+    vec3 cavityGlowColor = vec3(0.0, 1.0, 0.08);
 
     vec3 color = baseColor *
         (ambientIntensity +
@@ -443,37 +537,30 @@ void main(void) {
         fresnelFactor *
         fresnelIntensity;
 
-    if(materialId <
-        2.5) {
-        float energyBands = sin(hitPosition.y *
-            18.0 -
-            uTime *
-            2.0 +
-            variation *
-            TAU) *
-            0.5 +
-            0.5;
+    float energyBands = sin(hitPosition.y *
+        18.0 -
+        uTime *
+        2.0 +
+        variation *
+        TAU) *
+        0.5 +
+        0.5;
 
-        energyBands = smoothstep(0.55, 0.95, energyBands);
+    energyBands = smoothstep(0.55, 0.95, energyBands);
 
-        float energyPulse = 0.8 +
-            sin(uTime * 1.7 +
-            variation * TAU) *
-            0.2;
+    float energyPulse = 0.8 +
+        sin(uTime * 1.7 +
+        variation * TAU) *
+        0.2;
 
-        float cavityEmission = cavityMask *
-            (0.65 +
-            energyBands *
-            0.9) *
-            energyPulse;
+    float cavityEmission = cavityMask *
+        (0.65 +
+        energyBands *
+        0.9) *
+        energyPulse;
 
-        color += emissionColor *
-            cavityEmission *
-            uGlowStrength;
-    }
-
-    color += emissionColor *
-        emissionStrength *
+    color += cavityGlowColor *
+        cavityEmission *
         uGlowStrength;
 
     float fogFactor = 1.0 -
@@ -482,6 +569,7 @@ void main(void) {
         uFogDensity);
 
     fogFactor = clamp(fogFactor, 0.0, 1.0);
+
     vec3 fogColor = vec3(0.002, 0.004, 0.014);
 
     color = mix(color, fogColor, fogFactor);
