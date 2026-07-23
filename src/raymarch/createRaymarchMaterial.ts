@@ -2,21 +2,15 @@ import { ShaderMaterial, type Scene } from "@babylonjs/core";
 
 import vertexShader from "./shaders/raymarch.vertex.glsl?raw";
 import fragmentShader from "./shaders/raymarch.fragment.glsl?raw";
-
-export type RaymarchSettings = {
-  morph: number;
-  twist: number;
-  glowStrength: number;
-  surfaceDisplacement: number;
-  fogDensity: number;
-};
+import type { RaymarchSettings } from "./raymarch.types";
 
 export const raymarchSettings: RaymarchSettings = {
   morph: 0,
   twist: 0,
   glowStrength: 1,
   surfaceDisplacement: 0.025,
-  fogDensity: 0.018,
+  fogDensity: 0.18,
+  paletteIndex: 2,
 };
 
 export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {
@@ -40,6 +34,7 @@ export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {
         "uGlowStrength",
         "uSurfaceDisplacement",
         "uFogDensity",
+        "uPaletteIndex",
       ],
     },
   );
@@ -69,6 +64,7 @@ export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {
       raymarchSettings.surfaceDisplacement,
     );
     material.setFloat("uFogDensity", raymarchSettings.fogDensity);
+    material.setFloat("uPaletteIndex", raymarchSettings.paletteIndex);
   });
 
   return material;

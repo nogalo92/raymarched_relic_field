@@ -30,8 +30,8 @@ export const createScene = (
   camera.attachControl(canvas, true);
 
   camera.minZ = 0.01;
-  camera.lowerRadiusLimit = 2.6;
-  camera.upperRadiusLimit = 3.5;
+  //   camera.lowerRadiusLimit = 2.6;
+  //   camera.upperRadiusLimit = 3.5;
 
   camera.wheelPrecision = 60;
   camera.pinchPrecision = 80;
