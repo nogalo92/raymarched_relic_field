@@ -284,15 +284,15 @@ vec4 mapRelicData(vec3 p) {
 /********************************   Depth Repeated Vortex Relic   **********************************/
 
 vec4 mapVortexRelics(vec3 p) {
-    const float sectorCount = 24.0;
-    const float depthSpacing = 1.0;
-    const float outerRadius = 2.5;
+    const float sectorCount = 16.0;
+    const float depthSpacing = 1.3;
+    const float outerRadius = 5.5;
     const float innerRadius = 1.5;
 
     const float spiralStrength = 0.9;
 
     const float flySpeed = 2.5;
-    const float vortexCycleLength = 80.0;
+    const float vortexCycleLength = 100.0;
 
     vec3 q = p;
 

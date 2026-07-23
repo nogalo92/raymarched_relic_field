@@ -16,6 +16,7 @@
       html,
       body,
       .app,
+      .viewport,
       #renderCanvas {
         width: 100%;
         height: 100%;
@@ -29,22 +30,29 @@
       }
 
       .app {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(400px, 480px);
+      }
+
+      .viewport {
         position: relative;
+        min-width: 0;
+        min-height: 0;
       }
 
       #renderCanvas {
         display: block;
       }
 
-      .overlay,
-      .controls {
+      .controls,
+      .panel {
         visibility: hidden;
       }
 
       .loading-screen {
-        position: absolute;
+        position: fixed;
         inset: 0;
-        z-index: 30;
+        z-index: 100;
         display: grid;
         place-items: center;
         background: #02040a;
@@ -68,14 +76,22 @@
 
   <body>
     <main class="app">
-      <canvas id="renderCanvas"></canvas>
+      <section class="viewport" aria-label="Raymarched relic viewport">
+        <canvas id="renderCanvas"></canvas>
 
-      <div class="overlay">
-        <p class="eyebrow">Babylon.js · GLSL · Raymarching</p>
-        <h1>Mathematical Relic</h1>
-      </div>
+        <div id="controls" class="controls"></div>
+      </section>
 
-      <div id="controls" class="controls"></div>
+      <aside class="panel" aria-label="Raymarch shader information">
+        <h1>Raymarched Relic Field</h1>
+
+        <p>
+          A Babylon.js fragment shader study built around signed distance fields,
+          repeated relic cells, seeded palettes, and volumetric depth cues.
+        </p>
+
+        <pre><code id="shaderInfo"></code></pre>
+      </aside>
 
       <div id="loadingScreen" class="loading-screen" aria-live="polite">
         <div class="loading-relic" aria-hidden="true">
@@ -84,7 +100,7 @@
           <span></span>
         </div>
 
-        <p>Forging relic field</p>
+        <p id="loadingStatus">Forging relic field</p>
       </div>
     </main>
 

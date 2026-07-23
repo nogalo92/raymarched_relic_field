@@ -1,6 +1,7 @@
 import type { RaymarchSettings } from "../raymarch/raymarch.types";
 
 type NumericSettingKey =
+  | "cameraFov"
   | "cavityRadius"
   | "relicScale"
   | "surfaceDisplacement"
@@ -17,6 +18,14 @@ type ControlConfig = {
 };
 
 const controlConfigs: ControlConfig[] = [
+  {
+    key: "cameraFov",
+    label: "Camera FOV",
+    min: 0.7,
+    max: 3.0,
+    step: 0.01,
+    decimals: 2,
+  },
   {
     key: "cavityRadius",
     label: "Cavity radius",

@@ -8,7 +8,10 @@ import {
   type Engine,
 } from "@babylonjs/core";
 
-import { createRaymarchMaterial } from "../raymarch/createRaymarchMaterial";
+import {
+  createRaymarchMaterial,
+  raymarchSettings,
+} from "../raymarch/createRaymarchMaterial";
 
 export const createScene = (
   engine: Engine,
@@ -27,7 +30,7 @@ export const createScene = (
     scene,
   );
 
-  camera.fov = 1.4;
+  camera.fov = raymarchSettings.cameraFov;
 
   camera.attachControl(canvas, true);
 
@@ -42,6 +45,10 @@ export const createScene = (
   camera.wheelPrecision = 60;
   camera.pinchPrecision = 80;
   camera.panningSensibility = 0;
+
+  scene.onBeforeRenderObservable.add(() => {
+    camera.fov = raymarchSettings.cameraFov;
+  });
 
   const light = new HemisphericLight(
     "EnvironmentLight",

@@ -7,11 +7,12 @@ import type { RaymarchSettings } from "./raymarch.types";
 export const raymarchSettings: RaymarchSettings = {
   morph: 0,
   twist: 0,
+  cameraFov: 1.4,
   cavityRadius: 0.7,
   relicScale: 0.4,
   glowStrength: 1.0,
   surfaceDisplacement: 0.085,
-  fogDensity: 0.1,
+  fogDensity: 0.05,
 };
 
 export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {

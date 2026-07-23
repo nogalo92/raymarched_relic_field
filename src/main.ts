@@ -4,6 +4,11 @@ import "./styles.css";
 import { createScene } from "./scene/createScene";
 import { raymarchSettings } from "./raymarch/createRaymarchMaterial";
 import { createControls } from "./ui/createControls";
+import {
+  bindInfoPanel,
+  hideLoadingScreen,
+  setLoadingStatus,
+} from "./ui/infoPanel";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#renderCanvas");
 const controls = document.querySelector<HTMLElement>("#controls");
@@ -34,12 +39,16 @@ const engine = new Engine(
 const scene = createScene(engine, canvas);
 const disposeControls = createControls(controls, raymarchSettings);
 
+bindInfoPanel();
+setLoadingStatus("Compiling relic field");
+
 const handleLoadingTransitionEnd = (): void => {
   loadingScreen.hidden = true;
 };
 
 scene.executeWhenReady(() => {
-  loadingScreen.classList.add("is-hidden");
+  setLoadingStatus("Relic field online");
+  hideLoadingScreen();
   loadingScreen.addEventListener("transitionend", handleLoadingTransitionEnd, {
     once: true,
   });
