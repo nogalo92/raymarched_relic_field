@@ -53,6 +53,7 @@ input {
   top: 28px;
   left: 32px;
   z-index: 10;
+  visibility: visible;
   pointer-events: none;
 }
 
@@ -77,6 +78,7 @@ input {
   right: 24px;
   top: 50%;
   z-index: 10;
+  visibility: visible;
   width: min(280px, calc(100vw - 48px));
   padding: 16px;
   border: 1px solid rgba(164, 213, 255, 0.2);
@@ -126,6 +128,101 @@ input {
   margin: 0;
   accent-color: #79e8ff;
   cursor: pointer;
+}
+
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(255, 88, 16, 0.2), transparent 22%),
+    radial-gradient(circle at 50% 52%, rgba(121, 232, 255, 0.16), transparent 34%),
+    #02040a;
+  opacity: 1;
+  transition:
+    opacity 520ms ease,
+    visibility 520ms ease;
+}
+
+.loading-screen::before {
+  position: absolute;
+  inset: 14%;
+  border: 1px solid rgba(121, 232, 255, 0.16);
+  border-radius: 50%;
+  content: "";
+  transform: rotateX(68deg);
+}
+
+.loading-screen.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-screen p {
+  position: absolute;
+  top: calc(50% + 82px);
+  left: 50%;
+  margin: 0;
+  color: rgba(244, 248, 255, 0.88);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+}
+
+.loading-relic {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  filter: drop-shadow(0 0 24px rgba(255, 88, 16, 0.35));
+}
+
+.loading-relic::before {
+  position: absolute;
+  inset: 42px;
+  border-radius: 50%;
+  background: #ff641f;
+  box-shadow:
+    0 0 22px rgba(255, 100, 31, 0.9),
+    0 0 64px rgba(121, 232, 255, 0.28);
+  content: "";
+}
+
+.loading-relic span {
+  position: absolute;
+  inset: 0;
+  border: 2px solid transparent;
+  border-top-color: #79e8ff;
+  border-right-color: rgba(255, 100, 31, 0.82);
+  border-radius: 50%;
+  animation: relic-spin 1.4s linear infinite;
+}
+
+.loading-relic span:nth-child(2) {
+  inset: 14px;
+  animation-duration: 1.9s;
+  animation-direction: reverse;
+  transform: rotateX(62deg);
+}
+
+.loading-relic span:nth-child(3) {
+  inset: 28px;
+  border-top-color: rgba(255, 255, 255, 0.9);
+  animation-duration: 1.15s;
+  transform: rotateY(58deg);
+}
+
+@keyframes relic-spin {
+  to {
+    rotate: 360deg;
+  }
 }
 
 @media (max-width: 720px) {

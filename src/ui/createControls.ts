@@ -4,7 +4,8 @@ type NumericSettingKey =
   | "cavityRadius"
   | "relicScale"
   | "surfaceDisplacement"
-  | "glowStrength";
+  | "glowStrength"
+  | "fogDensity";
 
 type ControlConfig = {
   key: NumericSettingKey;
@@ -47,6 +48,14 @@ const controlConfigs: ControlConfig[] = [
     max: 3,
     step: 0.01,
     decimals: 2,
+  },
+  {
+    key: "fogDensity",
+    label: "Fog density",
+    min: 0,
+    max: 0.4,
+    step: 0.001,
+    decimals: 3,
   },
 ];
 

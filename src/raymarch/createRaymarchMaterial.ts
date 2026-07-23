@@ -9,9 +9,9 @@ export const raymarchSettings: RaymarchSettings = {
   twist: 0,
   cavityRadius: 0.7,
   relicScale: 0.4,
-  glowStrength: 0.6,
+  glowStrength: 1.0,
   surfaceDisplacement: 0.085,
-  fogDensity: 0.115,
+  fogDensity: 0.1,
 };
 
 export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {

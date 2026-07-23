@@ -533,7 +533,7 @@ void main(void) {
         viewDirection);
 
     float ambientIntensity = 0.08;
-    float diffuseIntensity = 0.9;
+    float diffuseIntensity = 2.0;
     float diffuseFactor = max(dot(normal, lightDirection), 0.0);
 
     float specularPower = 128.0;
