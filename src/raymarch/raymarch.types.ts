@@ -4,5 +4,4 @@ export type RaymarchSettings = {
   glowStrength: number;
   surfaceDisplacement: number;
   fogDensity: number;
-  paletteIndex: number;
 };

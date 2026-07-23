@@ -8,7 +8,6 @@ uniform float uTime;
 uniform float uGlowStrength;
 uniform float uSurfaceDisplacement;
 uniform float uFogDensity;
-uniform float uPaletteIndex;
 
 varying vec3 vWorldPosition;
 
@@ -18,13 +17,14 @@ const float MAX_DISTANCE = 30.0;
 const float SURFACE_EPSILON = 0.002;
 const float MINIMUM_STEP = 0.0005;
 const float STEP_SAFETY = 0.45;
-const float CAVITY_RADIUS = 0.8;
+const float CAVITY_RADIUS = 0.95;
 
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
 
 const float MATERIAL_RELIC = 1.0;
 const float MATERIAL_REPEATED_RELIC = 2.0;
+const float RELIC_PALETTE_COUNT = 4.0;
 
 const float CAMERA_RAY_OFFSET = 0.02;
 
@@ -93,6 +93,12 @@ mat2 rotate2D(float angle) {
 float hash31(vec3 p) {
     return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) *
         43758.5453123);
+}
+
+float getRelicPaletteIndex(float materialId, float variation) {
+    float paletteSeed = materialId > 1.5 ? variation : hash31(vec3(13.0, 37.0, 71.0));
+
+    return min(floor(paletteSeed * RELIC_PALETTE_COUNT), RELIC_PALETTE_COUNT - 1.0);
 }
 
 vec4 createSceneData(
@@ -526,7 +532,9 @@ void main(void) {
     float fresnelFactor = pow(1.0 -
         max(dot(normal, viewDirection), 0.0), fresnelPower);
 
-    RelicPalette palette = getRelicPalette(uPaletteIndex);
+    float paletteIndex = getRelicPaletteIndex(materialId, variation);
+
+    RelicPalette palette = getRelicPalette(paletteIndex);
 
     vec3 exteriorColor = palette.exteriorColor;
 

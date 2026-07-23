@@ -7,10 +7,9 @@ import type { RaymarchSettings } from "./raymarch.types";
 export const raymarchSettings: RaymarchSettings = {
   morph: 0,
   twist: 0,
-  glowStrength: 1,
-  surfaceDisplacement: 0.025,
-  fogDensity: 0.18,
-  paletteIndex: 2,
+  glowStrength: 1.0,
+  surfaceDisplacement: 0.085,
+  fogDensity: 5.0,
 };
 
 export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {
@@ -34,7 +33,6 @@ export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {
         "uGlowStrength",
         "uSurfaceDisplacement",
         "uFogDensity",
-        "uPaletteIndex",
       ],
     },
   );
@@ -64,7 +62,6 @@ export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {
       raymarchSettings.surfaceDisplacement,
     );
     material.setFloat("uFogDensity", raymarchSettings.fogDensity);
-    material.setFloat("uPaletteIndex", raymarchSettings.paletteIndex);
   });
 
   return material;
