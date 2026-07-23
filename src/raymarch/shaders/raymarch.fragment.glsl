@@ -616,13 +616,16 @@ void main(void) {
         emissionStrength *
         uGlowStrength;
 
-    float fogFactor = 1.0 -
-        exp(-hitDistance *
-        hitDistance *
-        uFogDensity);
-    fogFactor = clamp(fogFactor, 0.0, 1.0);
+    if(materialId > 1.5) {
+        float fogFactor = 1.0 -
+            exp(-hitDistance *
+            hitDistance *
+            uFogDensity);
 
-    color = mix(color, fogColor, fogFactor);
+        fogFactor = clamp(fogFactor, 0.0, 1.0);
+
+        color = mix(color, fogColor, fogFactor);
+    }
 
     gl_FragColor = vec4(color, 1.0);
 }
