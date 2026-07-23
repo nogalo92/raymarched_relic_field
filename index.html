@@ -45,6 +45,8 @@
       }
 
       .controls,
+      .info-button,
+      .info-dialog,
       .panel {
         visibility: hidden;
       }
@@ -79,6 +81,17 @@
       <section class="viewport" aria-label="Raymarched relic viewport">
         <canvas id="renderCanvas"></canvas>
 
+        <button
+          id="infoToggle"
+          class="info-button"
+          type="button"
+          aria-controls="infoDialog"
+          aria-expanded="false"
+          aria-label="Open project information"
+        >
+          i
+        </button>
+
         <div id="controls" class="controls"></div>
       </section>
 
@@ -101,6 +114,45 @@
 
         <pre><code id="shaderInfo"></code></pre>
       </aside>
+
+      <div
+        id="infoDialog"
+        class="info-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="infoDialogTitle"
+        hidden
+      >
+        <div class="info-dialog-panel">
+          <button
+            id="infoClose"
+            class="info-close"
+            type="button"
+            aria-label="Close project information"
+          >
+            x
+          </button>
+
+          <h2 id="infoDialogTitle">Raymarched Relic Field</h2>
+
+          <p>
+            A Babylon.js fragment shader study built around signed distance
+            fields, repeated relic cells, seeded palettes, and volumetric depth
+            cues.
+          </p>
+
+          <a
+            class="repo-link"
+            href="https://github.com/nogalo92/raymarched_relic_field.git"
+            target="_blank"
+            rel="noreferrer"
+          >
+            View source on GitHub
+          </a>
+
+          <pre><code id="mobileShaderInfo"></code></pre>
+        </div>
+      </div>
 
       <div id="loadingScreen" class="loading-screen" aria-live="polite">
         <div class="loading-relic" aria-hidden="true">

@@ -26,11 +26,12 @@ const shaderInfoLines = [
 ].join("\n");
 
 export const bindInfoPanel = (): void => {
-  const shaderInfo = document.querySelector<HTMLElement>("#shaderInfo");
+  const shaderInfoBlocks =
+    document.querySelectorAll<HTMLElement>("#shaderInfo, #mobileShaderInfo");
 
-  if (shaderInfo) {
+  shaderInfoBlocks.forEach((shaderInfo) => {
     shaderInfo.textContent = shaderInfoLines;
-  }
+  });
 };
 
 export const setLoadingStatus = (message: string): void => {

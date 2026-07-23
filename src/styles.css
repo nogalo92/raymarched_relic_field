@@ -64,9 +64,6 @@ input {
   bottom: 18px;
   z-index: 10;
   visibility: visible;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(150px, 1fr));
-  gap: 12px;
   width: min(calc(100% - 40px), 920px);
   padding: 12px;
   border: 1px solid rgba(255, 147, 79, 0.24);
@@ -79,8 +76,21 @@ input {
   backdrop-filter: blur(16px);
 }
 
+.controls-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.controls-body {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(150px, 1fr));
+  gap: 12px;
+}
+
 .controls h2 {
-  grid-column: 1 / -1;
   margin: 0;
   color: rgba(244, 248, 255, 0.92);
   font-size: 0.7rem;
@@ -88,6 +98,27 @@ input {
   letter-spacing: 0.12em;
   line-height: 1.2;
   text-transform: uppercase;
+}
+
+.controls-collapse {
+  display: none;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(244, 248, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(244, 248, 255, 0.06);
+  color: #f4f8ff;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.controls-collapse:focus-visible {
+  outline: 2px solid #f4f8ff;
+  outline-offset: 3px;
 }
 
 .control-field {
@@ -119,6 +150,32 @@ input {
   margin: 0;
   accent-color: #ff7a2f;
   cursor: pointer;
+}
+
+.info-button {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 14px;
+  z-index: 12;
+  display: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(244, 248, 255, 0.32);
+  border-radius: 50%;
+  background: rgba(3, 8, 14, 0.72);
+  color: #f4f8ff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+}
+
+.info-button:focus-visible,
+.info-close:focus-visible {
+  outline: 2px solid #f4f8ff;
+  outline-offset: 3px;
 }
 
 .panel {
@@ -236,6 +293,103 @@ input {
   white-space: pre-wrap;
 }
 
+.info-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(2, 4, 10, 0.72);
+  backdrop-filter: blur(10px);
+}
+
+.info-dialog.is-open {
+  display: flex;
+  visibility: visible;
+}
+
+.info-dialog[hidden] {
+  display: none;
+}
+
+.info-dialog-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 520px);
+  max-height: min(760px, calc(100svh - 36px));
+  padding: 18px;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 147, 79, 0.28);
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(18, 22, 36, 0.98), rgba(4, 7, 12, 0.98)),
+    repeating-linear-gradient(
+      0deg,
+      rgba(121, 232, 255, 0.035) 0,
+      rgba(121, 232, 255, 0.035) 1px,
+      transparent 1px,
+      transparent 7px
+    );
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.52);
+}
+
+.info-dialog-panel h2 {
+  margin: 0;
+  padding-right: 38px;
+  color: #fff7f0;
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.info-dialog-panel p {
+  margin: 0;
+  color: #aebbe0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.info-dialog-panel pre {
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  border: 1px solid rgba(244, 248, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(2, 4, 10, 0.74);
+}
+
+.info-dialog-panel code {
+  color: #c9d8ff;
+  font-family:
+    "Cascadia Code",
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.info-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(244, 248, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(2, 4, 10, 0.72);
+  color: #f4f8ff;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .loading-screen {
   position: fixed;
   inset: 0;
@@ -340,7 +494,7 @@ input {
     min-height: 100%;
     height: auto;
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(520px, 72vh) auto;
+    grid-template-rows: minmax(520px, 72svh) auto;
   }
 
   .panel {
@@ -350,16 +504,131 @@ input {
   }
 
   .controls {
-    grid-template-columns: repeat(2, minmax(130px, 1fr));
     width: min(calc(100% - 28px), 560px);
+  }
+
+  .controls-body {
+    grid-template-columns: repeat(2, minmax(130px, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  body {
+    overflow: hidden;
+  }
+
+  .app {
+    height: 100%;
+    min-height: 100%;
+    grid-template-rows: 1fr;
+  }
+
+  .viewport {
+    height: 100svh;
+  }
+
+  .panel {
+    display: none;
+  }
+
+  .info-button {
+    display: inline-grid;
+    place-items: center;
+    visibility: visible;
+  }
+
+  .controls {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: min(calc(100% - 24px), 420px);
+    padding: 12px;
+    overflow: visible;
+    transform: translateX(-50%);
+    transition:
+      background 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .controls.is-collapsed {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    pointer-events: none;
+  }
+
+  .controls-header {
+    position: absolute;
+    right: 12px;
+    bottom: calc(100% + 8px);
+    margin-bottom: 0;
+  }
+
+  .controls-collapse {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    background: rgba(3, 8, 14, 0.82);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  }
+
+  .controls.is-collapsed .controls-collapse {
+    pointer-events: auto;
+  }
+
+  .controls h2 {
+    display: none;
+  }
+
+  .controls-body {
+    grid-template-columns: 1fr;
+    max-height: min(52svh, 380px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transition:
+      max-height 220ms ease,
+      opacity 160ms ease;
+  }
+
+  .controls.is-collapsed .controls-body {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
   }
 }
 
 @media (max-width: 560px) {
+  .app {
+    grid-template-rows: 1fr;
+  }
+
   .controls {
-    bottom: 12px;
-    grid-template-columns: 1fr;
-    max-height: calc(100% - 150px);
-    overflow-y: auto;
+    width: calc(100% - 20px);
+    padding: 10px;
+  }
+
+  .controls-header {
+    right: 10px;
+    bottom: calc(100% + 7px);
+  }
+
+  .controls-body {
+    max-height: min(56svh, 390px);
+  }
+
+  .control-field {
+    gap: 4px;
+    min-height: 0;
+  }
+
+  .control-header {
+    gap: 8px;
+    font-size: 0.68rem;
+  }
+
+  .control-field input[type="range"] {
+    height: 22px;
   }
 }

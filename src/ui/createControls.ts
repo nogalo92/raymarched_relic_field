@@ -77,9 +77,41 @@ export const createControls = (
   container.replaceChildren();
   container.setAttribute("aria-label", "Raymarch controls");
 
+  const header = document.createElement("div");
+  header.className = "controls-header";
+
   const title = document.createElement("h2");
   title.textContent = "Controls";
-  container.append(title);
+
+  const collapseButton = document.createElement("button");
+  collapseButton.className = "controls-collapse";
+  collapseButton.type = "button";
+  collapseButton.setAttribute("aria-expanded", "true");
+  collapseButton.textContent = "Hide";
+  collapseButton.setAttribute("aria-label", "Hide controls");
+
+  const handleCollapseClick = (): void => {
+    const isCollapsed = container.classList.toggle("is-collapsed");
+
+    collapseButton.setAttribute("aria-expanded", String(!isCollapsed));
+    collapseButton.textContent = isCollapsed ? "Controls" : "Hide";
+    collapseButton.setAttribute(
+      "aria-label",
+      isCollapsed ? "Show controls" : "Hide controls",
+    );
+  };
+
+  collapseButton.addEventListener("click", handleCollapseClick);
+  cleanupCallbacks.push(() => {
+    collapseButton.removeEventListener("click", handleCollapseClick);
+  });
+
+  header.append(title, collapseButton);
+  container.append(header);
+
+  const body = document.createElement("div");
+  body.className = "controls-body";
+  container.append(body);
 
   controlConfigs.forEach((config) => {
     const field = document.createElement("label");
@@ -113,7 +145,7 @@ export const createControls = (
 
     header.append(name, value);
     field.append(header, input);
-    container.append(field);
+    body.append(field);
   });
 
   return () => {

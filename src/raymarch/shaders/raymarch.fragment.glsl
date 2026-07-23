@@ -13,12 +13,12 @@ uniform float uFogDensity;
 
 varying vec3 vWorldPosition;
 
-const int MAX_STEPS = 160;
+const int MAX_STEPS = 80;
 
-const float MAX_DISTANCE = 30.0;
-const float SURFACE_EPSILON = 0.002;
-const float MINIMUM_STEP = 0.0005;
-const float STEP_SAFETY = 0.45;
+const float MAX_DISTANCE = 18.0;
+const float SURFACE_EPSILON = 0.003;
+const float MINIMUM_STEP = 0.001;
+const float STEP_SAFETY = 0.5;
 
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
@@ -46,8 +46,8 @@ RelicPalette getRelicPalette(float paletteIndex) {
 
         return RelicPalette(vec3(0.08, 0.04, 0.14),  // exterior
         vec3(0.22, 0.10, 0.34),  // cavity
-        vec3(0.10, 0.88, 1.00),  // rim
-        vec3(0.82, 0.72, 1.00),  // specular
+        vec3(1.0, 0.0, 0.0),  // rim
+        vec3(0.0),  // specular
         vec3(0.95, 0.18, 1.00),  // emission
         vec3(0.006, 0.002, 0.018) // fog
         );
@@ -66,18 +66,18 @@ RelicPalette getRelicPalette(float paletteIndex) {
 
     if(paletteIndex < 2.5) {
 
-        return RelicPalette(vec3(0.16, 0.08, 0.04),  // exterior
+        return RelicPalette(vec3(0.34, 0.0, 0.23),  // exterior
         vec3(0.34, 0.14, 0.06),  // cavity
-        vec3(0.42, 0.92, 1.00),  // rim
-        vec3(1.00, 0.85, 0.62),  // specular
-        vec3(1.00, 0.34, 0.08),  // emission
+        vec3(1.0, 0.03, 0.03),  // rim
+        vec3(0.03, 1.0, 0.55),  // specular
+        vec3(0.95, 0.57, 0.0),  // emission
         vec3(0.018, 0.006, 0.002) // fog
         );
     }
 
     return RelicPalette(vec3(0.03, 0.08, 0.15),  // exterior
     vec3(0.20, 0.18, 0.08),  // cavity
-    vec3(0.16, 0.72, 1.00),  // rim
+    vec3(1.0, 0.22, 0.16),  // rim
     vec3(0.88, 0.94, 1.00),  // specular
     vec3(1.0, 0.18, 0.18),  // emission
     vec3(0.002, 0.008, 0.018) // fog
@@ -284,8 +284,8 @@ vec4 mapRelicData(vec3 p) {
 /********************************   Depth Repeated Vortex Relic   **********************************/
 
 vec4 mapVortexRelics(vec3 p) {
-    const float sectorCount = 16.0;
-    const float depthSpacing = 1.3;
+    const float sectorCount = 12.0;
+    const float depthSpacing = 1.5;
     const float outerRadius = 5.5;
     const float innerRadius = 1.5;
 
@@ -434,24 +434,15 @@ float mapScene(vec3 p) {
 /********************************   Surface Normal   **********************************/
 
 vec3 calculateNormal(vec3 p) {
-    const float offset = 0.0015;
+    const float offset = 0.002;
 
-    float distanceX = mapScene(p +
-        vec3(offset, 0.0, 0.0)) -
-        mapScene(p -
-        vec3(offset, 0.0, 0.0));
+    vec2 e = vec2(1.0, -1.0) *
+        0.5773;
 
-    float distanceY = mapScene(p +
-        vec3(0.0, offset, 0.0)) -
-        mapScene(p -
-        vec3(0.0, offset, 0.0));
-
-    float distanceZ = mapScene(p +
-        vec3(0.0, 0.0, offset)) -
-        mapScene(p -
-        vec3(0.0, 0.0, offset));
-
-    return normalize(vec3(distanceX, distanceY, distanceZ));
+    return normalize(e.xyy * mapScene(p + e.xyy * offset) +
+        e.yyx * mapScene(p + e.yyx * offset) +
+        e.yxy * mapScene(p + e.yxy * offset) +
+        e.xxx * mapScene(p + e.xxx * offset));
 }
 
 /********************************   Raymarching   **********************************/
@@ -533,7 +524,7 @@ void main(void) {
         viewDirection);
 
     float ambientIntensity = 0.08;
-    float diffuseIntensity = 2.0;
+    float diffuseIntensity = 0.8;
     float diffuseFactor = max(dot(normal, lightDirection), 0.0);
 
     float specularPower = 128.0;
