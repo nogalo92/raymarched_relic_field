@@ -79,7 +79,7 @@ RelicPalette getRelicPalette(float paletteIndex) {
     vec3(0.20, 0.18, 0.08),  // cavity
     vec3(0.16, 0.72, 1.00),  // rim
     vec3(0.88, 0.94, 1.00),  // specular
-    vec3(1.00, 0.72, 0.18),  // emission
+    vec3(1.0, 0.18, 0.18),  // emission
     vec3(0.002, 0.008, 0.018) // fog
     );
 }
@@ -97,7 +97,11 @@ float hash31(vec3 p) {
 }
 
 float getRelicPaletteIndex(float materialId, float variation) {
-    float paletteSeed = materialId > 1.5 ? variation : hash31(vec3(13.0, 37.0, 71.0));
+    if(materialId < 1.5) {
+        return 2.0;
+    }
+
+    float paletteSeed = variation;
 
     return min(floor(paletteSeed * RELIC_PALETTE_COUNT), RELIC_PALETTE_COUNT - 1.0);
 }
@@ -280,15 +284,15 @@ vec4 mapRelicData(vec3 p) {
 /********************************   Depth Repeated Vortex Relic   **********************************/
 
 vec4 mapVortexRelics(vec3 p) {
-    const float sectorCount = 14.0;
+    const float sectorCount = 24.0;
     const float depthSpacing = 1.0;
-    const float outerRadius = 1.5;
+    const float outerRadius = 2.5;
     const float innerRadius = 1.5;
 
-    const float spiralStrength = 0.3;
+    const float spiralStrength = 0.9;
 
-    const float flySpeed = 2.2;
-    const float vortexCycleLength = 28.0;
+    const float flySpeed = 2.5;
+    const float vortexCycleLength = 80.0;
 
     vec3 q = p;
 
@@ -303,13 +307,16 @@ vec4 mapVortexRelics(vec3 p) {
         depthSpacing * 0.5, depthSpacing) -
         depthSpacing * 0.5;
 
-    float wrappedDepth = mod(q.z, vortexCycleLength);
+    float cellDepth = depthId *
+        depthSpacing;
 
-    if(wrappedDepth < 0.0) {
-        wrappedDepth += vortexCycleLength;
+    float wrappedCellDepth = mod(cellDepth, vortexCycleLength);
+
+    if(wrappedCellDepth < 0.0) {
+        wrappedCellDepth += vortexCycleLength;
     }
 
-    float normalizedDepth = wrappedDepth /
+    float normalizedDepth = wrappedCellDepth /
         vortexCycleLength;
 
     float depthCurve = pow(normalizedDepth, 1.35);
@@ -318,30 +325,35 @@ vec4 mapVortexRelics(vec3 p) {
 
     float depthScale = mix(1.0, 0.42, depthCurve);
 
-    float relicScale = uRelicScale *
-        depthScale;
+    float relicScale = max(uRelicScale *
+        depthScale, 0.001);
+
+    float spiralOffset = mod(depthId *
+        spiralStrength, TAU);
 
     float radialDistance = length(q.xy);
 
     float worldAngle = atan(q.y, q.x);
 
-    float sectorAngle = TAU /
-        sectorCount;
-
-    float continuousDepth = q.z /
-        depthSpacing;
-
-    float spiralOffset = continuousDepth *
-        spiralStrength;
-
     float shiftedAngle = worldAngle -
         spiralOffset;
 
-    float sectorId = floor((shiftedAngle +
+    float wrappedAngle = mod(shiftedAngle, TAU);
+
+    if(wrappedAngle < 0.0) {
+        wrappedAngle += TAU;
+    }
+
+    float sectorAngle = TAU /
+        sectorCount;
+
+    float sectorId = floor((wrappedAngle +
         sectorAngle * 0.5) /
         sectorAngle);
 
-    float localAngle = mod(shiftedAngle +
+    sectorId = mod(sectorId, sectorCount);
+
+    float localAngle = mod(wrappedAngle +
         sectorAngle * 0.5, sectorAngle) -
         sectorAngle * 0.5;
 
@@ -511,7 +523,9 @@ void main(void) {
 
     vec3 normal = calculateNormal(hitPosition);
 
-    vec3 lightDirection = normalize(vec3(-0.5, 0.8, -0.6));
+    vec3 lightDirection = normalize(uCameraPosition +
+        vec3(0.0, 2.0, 0.0) -
+        hitPosition);
 
     vec3 viewDirection = -rayDirection;
 
@@ -602,11 +616,10 @@ void main(void) {
         emissionStrength *
         uGlowStrength;
 
-    float fogFactor = 0.0 -
+    float fogFactor = 1.0 -
         exp(-hitDistance *
         hitDistance *
         uFogDensity);
-
     fogFactor = clamp(fogFactor, 0.0, 1.0);
 
     color = mix(color, fogColor, fogFactor);

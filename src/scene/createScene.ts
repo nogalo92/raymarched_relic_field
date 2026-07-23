@@ -27,6 +27,8 @@ export const createScene = (
     scene,
   );
 
+  camera.fov = 1.4;
+
   camera.attachControl(canvas, true);
 
   camera.minZ = 0.01;
@@ -52,7 +54,7 @@ export const createScene = (
   const raymarchBounds = MeshBuilder.CreateBox(
     "RaymarchBounds",
     {
-      size: 30,
+      size: 50,
     },
     scene,
   );
