@@ -75,7 +75,64 @@ input {
 .controls {
   position: absolute;
   right: 24px;
-  bottom: 24px;
+  top: 50%;
   z-index: 10;
-  min-width: 240px;
+  width: min(280px, calc(100vw - 48px));
+  padding: 16px;
+  border: 1px solid rgba(164, 213, 255, 0.2);
+  border-radius: 8px;
+  background: rgba(3, 9, 18, 0.78);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  transform: translateY(-50%);
+  backdrop-filter: blur(16px);
+}
+
+.controls h2 {
+  margin: 0 0 14px;
+  color: rgba(244, 248, 255, 0.92);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.control-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.control-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: rgba(244, 248, 255, 0.82);
+  font-size: 0.76rem;
+  line-height: 1.2;
+}
+
+.control-header output {
+  min-width: 44px;
+  color: #79e8ff;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.control-field input[type="range"] {
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  accent-color: #79e8ff;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .controls {
+    right: 16px;
+    bottom: 16px;
+    top: auto;
+    transform: none;
+  }
 }

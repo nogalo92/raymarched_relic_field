@@ -2,11 +2,18 @@ import { Engine } from "@babylonjs/core/Engines/engine";
 
 import "./styles.css";
 import { createScene } from "./scene/createScene";
+import { raymarchSettings } from "./raymarch/createRaymarchMaterial";
+import { createControls } from "./ui/createControls";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#renderCanvas");
+const controls = document.querySelector<HTMLElement>("#controls");
 
 if (!canvas) {
   throw new Error("Could not find the #renderCanvas element.");
+}
+
+if (!controls) {
+  throw new Error("Could not find the #controls element.");
 }
 
 const engine = new Engine(
@@ -20,6 +27,7 @@ const engine = new Engine(
 );
 
 const scene = createScene(engine, canvas);
+const disposeControls = createControls(controls, raymarchSettings);
 
 engine.runRenderLoop(() => {
   scene.render();
@@ -34,6 +42,7 @@ window.addEventListener("resize", handleResize);
 window.addEventListener("beforeunload", () => {
   window.removeEventListener("resize", handleResize);
 
+  disposeControls();
   scene.dispose();
   engine.dispose();
 });

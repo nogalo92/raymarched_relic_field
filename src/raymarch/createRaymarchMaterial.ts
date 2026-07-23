@@ -7,6 +7,8 @@ import type { RaymarchSettings } from "./raymarch.types";
 export const raymarchSettings: RaymarchSettings = {
   morph: 0,
   twist: 0,
+  cavityRadius: 0.95,
+  relicScale: 0.4,
   glowStrength: 1.0,
   surfaceDisplacement: 0.085,
   fogDensity: 5.0,
@@ -30,6 +32,8 @@ export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {
         "uMorph",
         "uTwist",
         "uTime",
+        "uCavityRadius",
+        "uRelicScale",
         "uGlowStrength",
         "uSurfaceDisplacement",
         "uFogDensity",
@@ -56,6 +60,8 @@ export const createRaymarchMaterial = (scene: Scene): ShaderMaterial => {
     material.setFloat("uTime", elapsedSeconds);
     material.setFloat("uMorph", animatedMorph);
     material.setFloat("uTwist", animatedTwist);
+    material.setFloat("uCavityRadius", raymarchSettings.cavityRadius);
+    material.setFloat("uRelicScale", raymarchSettings.relicScale);
     material.setFloat("uGlowStrength", raymarchSettings.glowStrength);
     material.setFloat(
       "uSurfaceDisplacement",

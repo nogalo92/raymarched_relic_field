@@ -5,6 +5,8 @@ uniform vec3 uCameraPosition;
 uniform float uMorph;
 uniform float uTwist;
 uniform float uTime;
+uniform float uCavityRadius;
+uniform float uRelicScale;
 uniform float uGlowStrength;
 uniform float uSurfaceDisplacement;
 uniform float uFogDensity;
@@ -17,7 +19,6 @@ const float MAX_DISTANCE = 30.0;
 const float SURFACE_EPSILON = 0.002;
 const float MINIMUM_STEP = 0.0005;
 const float STEP_SAFETY = 0.45;
-const float CAVITY_RADIUS = 0.95;
 
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
@@ -255,7 +256,7 @@ vec4 mapParametricRelicData(
 
     float relicDistance = smoothUnion(bodyDistance, torusDistance, 0.18);
 
-    float cavityDistance = sdSphere(p, CAVITY_RADIUS);
+    float cavityDistance = sdSphere(p, uCavityRadius);
 
     vec2 carvedRelic = smoothSubtractionData(relicDistance, cavityDistance, 0.08);
 
@@ -281,8 +282,6 @@ vec4 mapRelicData(vec3 p) {
 vec4 mapVortexRelics(vec3 p) {
     const float sectorCount = 14.0;
     const float depthSpacing = 1.0;
-    const float baseRelicScale = 0.4;
-
     const float outerRadius = 1.5;
     const float innerRadius = 1.5;
 
@@ -319,7 +318,7 @@ vec4 mapVortexRelics(vec3 p) {
 
     float depthScale = mix(1.0, 0.42, depthCurve);
 
-    float relicScale = baseRelicScale *
+    float relicScale = uRelicScale *
         depthScale;
 
     float radialDistance = length(q.xy);
